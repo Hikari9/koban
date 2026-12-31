@@ -180,7 +180,7 @@ function setCfg(c) {
 let wsSig = '';
 function wsBar() {
   const el = $('wsBar'), h = SP.map(s => '<button data-ws="' + esc(s.k) + '" aria-pressed="' + (s.k === WS) + '">' + esc(s.n) + '</button>').join('');
-  el.hidden = !many() || !document.querySelector('[data-v=detail]').hidden; if (h === wsSig) return; wsSig = h; el.innerHTML = h;
+  el.hidden = !many() || ['trends', 'detail'].some(v => !document.querySelector('[data-v=' + v + ']').hidden); if (h === wsSig) return; wsSig = h; el.innerHTML = h;
   el.querySelectorAll('[data-ws]').forEach(b => b.onclick = () => setWs(b.dataset.ws));
 }
 const catOf = n => CAT[n] || { n, l: n, env: '', grp: 'other' };
@@ -992,12 +992,22 @@ async function repDo(a) {
   if (a === 'on') { const q = nextDate(r, T); await plain({ do: 'rep', k: r.k, set: { off: null, on: iso(q) } }, r.n + ' started again'); toast(r.n + ' is on, next ' + fmt(q, { month: 'short', day: 'numeric' })); logDue(); }
 }
 
-/* ---------------- trends ---------------- */
+/* ---------------- trends ----------------
+   Everyone's money as one: every workspace the plan has, so Trends and the screens it opens have no switcher.
+   Money sent to someone (group wife, in the receiver's workspace) fills that person's envelopes. It is written down once, as
+   out, and counts as spent as long as nobody logs what it bought. What the receiver does log from those envelopes is the
+   same money again, so sentTwice() is the part of a month's sends to leave out. L is one month's entries. */
+function sentTwice(L) {
+  const S = {}, O = {};
+  L.forEach(t => { if (t.a >= 0 || !counts(t)) return; const c = catOf(t.cat), k = wsOf(c), z = c.grp === 'wife' ? S : envOf(t) ? O : null; if (z && k !== 'shared') z[k] = (z[k] || 0) - t.a; });
+  return Object.keys(S).reduce((x, k) => x + Math.min(S[k], O[k] || 0), 0);
+}
 function renderTrends() {
-  const L = E.filter(t => t.d <= T && counts(t) && inWs(t)), sel = TM(), cur = mk(T), endM = sel < cur - 11 ? sel : cur;
+  const L = E.filter(t => t.d <= T && counts(t)), sel = TM(), cur = mk(T), endM = sel < cur - 11 ? sel : cur;
   monStep($('trStep'), document.querySelector('[data-v=trends]'));
-  const ms = []; for (let k = 11; k >= 0; k--) ms.push({ k: endM - k, i: 0, o: 0 });
-  L.forEach(t => { const z = ms[mk(t.d) - endM + 11]; if (z) { if (t.a > 0) z.i += t.a; else z.o -= t.a; } });
+  const ms = []; for (let k = 11; k >= 0; k--) ms.push({ k: endM - k, i: 0, o: 0, L: [] });
+  L.forEach(t => { const z = ms[mk(t.d) - endM + 11]; if (z) { if (t.a > 0) z.i += t.a; else z.o -= t.a; z.L.push(t); } });
+  ms.forEach(z => z.o -= z.x = sentTwice(z.L));
   const typ = ms.filter(z => z.k !== cur).map(z => z.o).sort((a, b) => a - b), med = typ[Math.floor(typ.length / 2)] || 1;
   const mx = Math.max(...ms.map(z => Math.max(z.i, z.o)), 1), cap = Math.min(mx, med * 2.2);
   $('cols').innerHTML = ms.map(z => '<button type="button" data-m="' + z.k + '" aria-pressed="' + (z.k === sel) + '" aria-label="' + mName(z.k) + ', ' + P(z.i) + ' in, ' + P(z.o) + ' out"><span><i style="height:' + Math.min(100, 100 * z.i / cap) + '%;background:var(--mint)"></i><i style="height:' + Math.min(100, 100 * z.o / cap) + '%;background:' + (z.o > z.i ? 'var(--tom)' : 'var(--ink)') + '"></i></span>' + mName(z.k, { month: 'narrow' }) + '</button>').join('');
@@ -1005,13 +1015,12 @@ function renderTrends() {
   const last = ms.find(z => z.k === sel), mn = mName(sel, { month: 'long' }), so = sel === cur;
   $('trHead').textContent = last.o > last.i ? mn + (so ? ' is ' : ' ended ') + P(last.o - last.i) + ' over income' + (so ? ' so far' : '') : mn + (so ? ' is ' : ' ended ') + P(last.i - last.o) + ' ahead' + (so ? ' so far' : '');
   $('monName').textContent = mn;
-  $('avg').textContent = 'A typical month here: ' + P(med) + ' out. Tap a month to open it. Very tall bars are cut short.';
-  const g = {}; L.forEach(t => { if (t.a < 0 && inMon(t, sel)) { const k = catOf(t.cat).grp; g[k] = (g[k] || 0) - t.a; } });
-  const gs = Object.entries(g).sort((a, b) => b[1] - a[1]), gm = gs.length ? gs[0][1] : 1, gt = gs.reduce((s, x) => s + x[1], 0);
+  $('avg').textContent = 'A typical month: ' + P(med) + ' out. Tap a month to open it. Very tall bars are cut short.';
+  const g = {}; last.L.forEach(t => { if (t.a < 0) { const k = catOf(t.cat).grp; g[k] = (g[k] || 0) - t.a; } }); if (last.x) g.wife -= last.x;
+  const gs = Object.entries(g).filter(x => x[1] > .004).sort((a, b) => b[1] - a[1]), gm = gs.length ? gs[0][1] : 1, gt = gs.reduce((s, x) => s + x[1], 0);
   $('decTot').textContent = P(gt) + ' out';
-  $('where').innerHTML = (gs.map(([k, v]) => '<button class="hb" data-goto="grp/' + encodeURIComponent(k) + '"><span>' + esc(GN[k] || k) + '</span><span class="tr"><i style="width:' + (100 * v / gm) + '%;background:' + (GC[k] || GC.other) + '"></i></span><b class="num">' + P(v) + '</b></button>').join('') || '<div class="empty">Nothing spent in ' + mn + '.</div>') + '<button class="kv" id="monAll"><span>All ' + mn + ' entries</span><span class="pen">›</span></button>';
-  $('monAll').onclick = () => { setHist(sel); $('q').value = ''; go('history'); };
-  const vs = envW().map(x => x[0]).filter(e => e.cap > 0).map(e => [e, E.filter(t => envOf(t) === e.k && t.a < 0 && counts(t) && t.d >= W0 - 56 && t.d < W0).reduce((x, t) => x - t.a, 0) / 8]);
+  $('where').innerHTML = (gs.map(([k, v]) => '<button class="hb" data-goto="grp/' + encodeURIComponent(k) + '"><span>' + esc(GN[k] || k) + '</span><span class="tr"><i style="width:' + (100 * v / gm) + '%;background:' + (GC[k] || GC.other) + '"></i></span><b class="num">' + P(v) + '</b></button>').join('') || '<div class="empty">Nothing spent in ' + mn + '.</div>') + '<button class="kv" data-goto="month"><span>All ' + mn + ' entries</span><span class="pen">›</span></button>';
+  const vs = ENV.filter(e => e.cap > 0).map(e => [e, E.filter(t => envOf(t) === e.k && t.a < 0 && counts(t) && t.d >= W0 - 56 && t.d < W0).reduce((x, t) => x - t.a, 0) / 8]);
   const vm = Math.max(1, ...vs.map(([e, s]) => Math.max(e.cap, s)));
   $('vs').innerHTML = vs.map(([e, s]) => '<button class="hb" data-goto="env/' + encodeURIComponent(e.k) + '"><span>' + esc(e.n) + '</span><span class="tr"><i style="width:' + (100 * s / vm) + '%;background:' + (s > e.cap ? 'var(--tom)' : 'var(--sky)') + '"></i><u style="left:' + (100 * e.cap / vm) + '%"></u></span><b class="num">' + P(s) + '</b></button>').join('') + '<div class="note" style="padding:4px 14px 8px">The dark tick is the weekly cap. Red means the average runs over it.</div>';
   const tw = {}; E.filter(t => !php(t) && t.a < 0).forEach(t => { const k = t.acct; tw[k] = tw[k] || { n: 0, php: 0, last: 0 }; tw[k].n++; tw[k].php -= t.a; tw[k].last = Math.max(tw[k].last, t.d); });
@@ -1020,9 +1029,10 @@ function renderTrends() {
 
 /* ---------------- one level down: an envelope, a group, a category, a trip, what is planned ---------------- */
 let dN = 40;
-const PARENT = { env: 'week', planned: 'week', cats: 'plan', cat: 'plan', grp: 'trends', trip: 'trends' };
+const PARENT = { env: 'week', planned: 'week', cats: 'plan', cat: 'plan', grp: 'trends', trip: 'trends', month: 'trends' };
 function renderDetail() {
   const [type, id] = where(), box = $('dBody'), mv = $('dMove');
+  const twiceN = x => x ? '<br>' + P(x) + ' more was sent and is in what was logged from it' : '';
   let title = '', edit = null, step = null, head = '', L = [], none = 'Nothing here.';
   const big = (v, s, bar, cls) => '<div class="card pad sumc ' + (cls || '') + '"><div class="big num">' + v + '</div><div class="ss">' + s + '</div>' + (bar == null ? '' : '<div class="bar"><i style="width:' + Math.max(0, Math.min(100, bar)) + '%"></i></div>') + '</div>';
   if (type === 'env') {
@@ -1034,14 +1044,17 @@ function renderDetail() {
     none = 'Nothing in this envelope ' + (wOff ? 'that week.' : 'this week.');
   } else if (type === 'grp') {
     title = GN[id] || id; step = monStep;
-    L = E.filter(t => t.d <= T && counts(t) && t.a < 0 && inWs(t) && catOf(t.cat).grp === id && inMon(t, TM())).sort(newest);
-    const c = {}; L.forEach(t => c[t.cat] = (c[t.cat] || 0) - t.a);
-    head = big(P(outOf(L)), 'out in ' + mName(TM()) + inWsN(WS)) + '<div class="card">' + Object.entries(c).sort((a, b) => b[1] - a[1]).map(([n, v]) => '<button class="kv" data-goto="cat/' + encodeURIComponent(n) + '"><span>' + esc(catOf(n).l) + '</span><b class="num">' + P(v) + '</b><span class="pen">›</span></button>').join('') + '</div>';
+    L = E.filter(t => t.d <= T && counts(t) && t.a < 0 && catOf(t.cat).grp === id && inMon(t, TM())).sort(newest);
+    const c = {}, x = id === 'wife' ? sentTwice(E.filter(t => t.d <= T && inMon(t, TM()))) : 0; L.forEach(t => c[t.cat] = (c[t.cat] || 0) - t.a);
+    head = big(P(outOf(L) - x), 'out in ' + mName(TM()) + twiceN(x)) + '<div class="card">' + Object.entries(c).sort((a, b) => b[1] - a[1]).map(([n, v]) => '<button class="kv" data-goto="cat/' + encodeURIComponent(n) + '"><span>' + esc(catOf(n).l) + '</span><b class="num">' + P(v) + '</b><span class="pen">›</span></button>').join('') + '</div>';
   } else if (type === 'cat') {
     const i = (cfg.cats || []).findIndex(c => c.n === id), c = catOf(id), en = ENV.find(e => e.k === c.env);
     title = c.l; if (i >= 0) edit = ['cat', i];
     L = E.filter(t => t.cat === id && t.d <= T).sort(newest); const o = outOf(L), n = inOf(L);
     head = big(o >= n ? P(o) + ' out' : P(n) + ' in', cnt(L.length, 'entry') + inWsN(wsOf(c)) + (en ? ' · ' + esc(en.n) : ''));
+  } else if (type === 'month') {
+    title = 'All entries'; step = monStep; L = E.filter(t => t.d <= T && inMon(t, TM())).sort(newest); const x = sentTwice(L);
+    head = big(P(outOf(L) - x) + ' out', P(inOf(L)) + ' in · ' + cnt(L.length, 'entry') + twiceN(x));
   } else if (type === 'trip') {
     title = id || 'No wallet'; L = E.filter(t => !php(t) && t.acct === id).sort(newest);
     head = big(P(-L.filter(t => t.a < 0).reduce((s, t) => s + t.a, 0)), 'out in pesos · ' + cnt(L.length, 'entry'));
@@ -1088,7 +1101,7 @@ function route(y) {
   shown = h;
   document.querySelectorAll('section[data-v]').forEach(s => s.hidden = s.dataset.v !== v);
   document.querySelectorAll('nav a').forEach(a => a.setAttribute('aria-current', a.dataset.go === tab ? 'page' : 'false'));
-  $('wsBar').hidden = v === 'detail' || !many();
+  $('wsBar').hidden = v === 'trends' || v === 'detail' || !many();
   render(); scrollTo(0, y || 0);
 }
 let rq = 0;
@@ -1104,7 +1117,7 @@ addEventListener('popstate', () => {
 });
 document.querySelectorAll('nav a').forEach(a => a.onclick = e => { e.preventDefault(); go(a.dataset.go); });
 [['week', canWeek, stepWeek], ['trends', canMon, stepMon]].forEach(([v, can, step]) => { const s = document.querySelector('[data-v=' + v + ']'); swiper(s, s, can, step); });
-swiper($('dMove'), $('dMove'), d => { const t = where()[0]; return t === 'env' ? canWeek(d) : t === 'grp' && canMon(d); }, d => where()[0] === 'env' ? stepWeek(d) : stepMon(d));
+swiper($('dMove'), $('dMove'), d => { const t = where()[0]; return t === 'env' ? canWeek(d) : (t === 'grp' || t === 'month') && canMon(d); }, d => where()[0] === 'env' ? stepWeek(d) : stepMon(d));
 swiper($('act'), $('act'), d => HM() !== 'all' && (d < 0 ? HM() > mk(lo) : HM() < mk(T)), d => { setHist(HM() + d); renderHist(); });
 
 // Inside the Android app the back button asks the page first: false means there is nothing left to go back to.

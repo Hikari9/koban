@@ -11,6 +11,7 @@ Who shares Koban is in the plan (`rm_config`), and the rules are in `public/app.
 - One person has a single budget and sees nothing about workspaces. When a second person signs in for the first time, Koban asks what to call them and adds a workspace for each, beside Shared. What is there already stays in Shared.
 - A plan from before `spaces` needs no change: its workspaces are worked out from the keys in use and from `people`.
 - To let someone in: `insert into public.rm_allowed (email, name) values ('someone@example.com', 'Someone');` in Supabase, and add them as a Google test user while the consent screen is in Testing. Emails are in small letters.
+- Trends, and the screens it opens, show everyone's money together and have no switcher. Money sent to a person (a category in the group `wife`, in that person's workspace) counts once, as out. What that person logs from their envelopes is the same money, so `sentTwice()` takes it off the month's sends.
 - `People.java` does the same for the Android widgets; `android/test/parity.js` compares the two.
 
 ## Setup

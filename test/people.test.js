@@ -28,6 +28,23 @@ const tests = {
     const x = P.api().x(); T('others', x.othersOf(old()).join() === 'maya'); T('plan untouched', JSON.stringify(P.api().cfg()) === JSON.stringify(old()));
   },
   async 'the workspace of last time'() { let P = await open(MAYA, old(), undefined, 'may'); T('kept', P.bar() === 'Shared,Sam,Maya*', P.bar()); P = await open(MAYA, old(), undefined, 'gone'); T('gone, so Shared', P.bar() === 'Shared*,Sam,Maya', P.bar()); },
+  // January, everyone together: in 5,000 + 700, out 100 + 40 + 300 sent to Maya
+  async 'Trends is everyone together'() {
+    const e = (id, cat, amount, d) => ({ ...ent(id, cat, amount, SAM), ...(d ? { d } : {}) }), c = old(); c.cats.push({ n: 'SamPay', l: 'Sam pay', env: '', grp: 'other', ws: 'sam' }, { n: 'Class', l: 'Class', env: '', grp: 'life', ws: 'may' }); c.inc.push('SamPay');
+    const L = [e('pay', 'Pay', 5000), e('his', 'SamPay', 700), e('eggs', 'Groc', -100), e('need', 'Need', -40), e('send', 'Send', -300), e('dec', 'Send', -200, '2026-12-10'), e('dec2', 'Need', -30, '2026-12-11'), e('trip', 'Need', -9, '2026-12-12')]; L[7].cur = 'JPY';
+    const row = P => P.qa('#where .hb').map(b => b.textContent).join('|'), jan = P => P.q('#cols [aria-pressed=true]').getAttribute('aria-label'), trends = async P => P.tap(P.q('nav [data-go=trends]'));
+    let P = await open(SAM, c, L, 'may'); T('hers before', P.bar() === 'Shared,Sam,Maya*'); await trends(P); T('no switcher', P.bar() === 'none', P.bar());
+    T('all in and out, a send once', jan(P) === 'January 2027, ₱5,700 in, ₱440 out', jan(P)); T('heading', P.txt('trHead') === 'January is ₱5,260 ahead so far', P.txt('trHead')); T('total', P.txt('decTot') === '₱440 out', P.txt('decTot')); T('where', row(P) === 'Maya send₱300|Food₱140', row(P));
+    T('december', P.qa('#cols button')[10].getAttribute('aria-label') === 'December 2026, ₱0 in, ₱230 out', P.qa('#cols button')[10].getAttribute('aria-label')); T('everyone\'s envelopes', P.qa('#vs .hb').map(b => b.dataset.goto).join() === 'env/groc,env/n,env/m', P.qa('#vs .hb').length);
+    await P.tap(P.q('[data-goto="grp/food"]')); T('a group is everyone\'s', P.qa('#dBody .row').map(r => r.dataset.t).sort().join() === 'eggs,need' && /₱140/.test(P.q('#dBody .big').textContent) && P.bar() === 'none'); P.w.history.back(); await zz(80);
+    await P.tap(P.q('#where [data-goto=month]')); T('all of january', P.qa('#dBody .row').length === 5 && /^₱440 out₱5,700 in · 5 entries$/.test(P.q('#dBody .card').textContent), P.q('#dBody .card').textContent); P.w.history.back(); await zz(80); T('back, still none', P.bar() === 'none');
+    await P.tap(P.q('nav [data-go=history]')); T('the others keep theirs', P.bar() === 'Shared,Sam,Maya*' && P.w.localStorage.getItem('rm_ws') === 'may' && P.qa('#act .row').map(r => r.dataset.t).join() === 'send', P.bar());
+    // she logs from what was sent, and a class that nobody sent money for
+    P = await open(SAM, c, [...L, e('nails', 'Hers', -60), e('class', 'Class', -25)]); await trends(P); T('what she logs is not counted again', jan(P) === 'January 2027, ₱5,700 in, ₱465 out', jan(P)); T('it moves to where it went', row(P) === 'Maya send₱240|Food₱140|Lifestyle₱85', row(P)); T('and adds up', P.txt('decTot') === '₱465 out', P.txt('decTot'));
+    await P.tap(P.q('[data-goto="grp/wife"]')); T('the send says so', P.q('#dBody .card').textContent === '₱240out in January 2027₱60 more was sent and is in what was logged from it', P.q('#dBody .card').textContent); P.w.history.back(); await zz(80); await P.tap(P.q('#where [data-goto=month]')); T('so does the month', /^₱465 out₱5,700 in · 7 entries₱60 more/.test(P.q('#dBody .card').textContent), P.q('#dBody .card').textContent);
+    P = await open(SAM, c, [...L, e('nails', 'Hers', -900)]); await trends(P); T('more than was sent', row(P) === 'Lifestyle₱900|Food₱140' && P.txt('decTot') === '₱1,040 out', row(P));
+    P = await open(SAM, plan()); await trends(P); T('one person: as before', P.bar() === 'none' && P.txt('decTot') === '₱100 out', P.txt('decTot'));
+  },
   async 'one person'() {
     const P = await open(SAM, plan()); T('no bar', P.bar() === 'none', P.bar()); T('label', P.txt('wkLbl') === 'Safe to spend', P.txt('wkLbl')); T('one face', P.faces() === 'S p0 me', P.faces());
     await P.tap(P.q('nav [data-go=plan]')); await P.tap(P.q('[data-pv=plan]')); T('still no bar', P.bar() === 'none'); T('no word of workspaces', !/workspace/i.test(P.txt('planCats'))); await P.tap(P.q('[data-goto=cats]')); T('one plain list', !P.q('#dBody h2')); await P.tap(P.q('[data-edit=cat-new]')); T('nothing to pick', P.q('#edForm [name=ws]').type === 'hidden' && P.q('#edForm [name=ws]').value === 'shared');
