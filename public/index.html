@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fff6df">
+<meta name="robots" content="noindex,nofollow">
+<title>Koban</title>
+<script src="/to-app.js"></script>
+<meta name="claude:search" content="A weekly budgeting app for one person or a household. Log expenses and income into weekly envelopes, see what is safe to spend this week, browse history, edit the plan and view spending trends. Bright, playful phone layout with a blue hero gauge and colored envelope cards, similar to an envelope budgeting or expense tracker app.">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div id="boot" class="boot"><div class="logo big"><svg viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="11" fill="#2b4bff" stroke="#15121f" stroke-width="2"/><circle cx="20" cy="20" r="11" fill="#ffc433" stroke="#15121f" stroke-width="2"/><path d="M15 21.5q5 5 10 0" fill="none" stroke="#15121f" stroke-width="2.2" stroke-linecap="round"/></svg></div></div>
+
+<!-- Sign in -->
+<main id="login" class="login" hidden>
+  <div class="logo big"><svg viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="11" fill="#2b4bff" stroke="#15121f" stroke-width="2"/><circle cx="20" cy="20" r="11" fill="#ffc433" stroke="#15121f" stroke-width="2"/><path d="M15 21.5q5 5 10 0" fill="none" stroke="#15121f" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+  <h1>Koban</h1>
+  <p class="lead" id="loginLead">Your weekly money plan. Only people who were invited can sign in.</p>
+  <button class="btn ink wide" id="gBtn"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="#fff" d="M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.8h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.3z"/><path fill="#fff" d="M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 1-3.4 1-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z" opacity=".85"/><path fill="#fff" d="M6.4 14c-.2-.6-.3-1.3-.3-2s.1-1.4.3-2V7.4H3.1a10 10 0 0 0 0 9.2L6.4 14z" opacity=".7"/><path fill="#fff" d="M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.4L6.4 10C7.2 7.7 9.4 6 12 6z" opacity=".55"/></svg>Continue with Google</button>
+  <div class="or"><span>or get a sign-in link</span></div>
+  <form id="mailForm" class="mail">
+    <input id="mail" type="email" inputmode="email" autocomplete="email" placeholder="Your email" aria-label="Email" required>
+    <button class="btn blue" type="submit">Email me a link</button>
+  </form>
+  <p class="msg" id="loginMsg" role="status"></p>
+</main>
+
+<!-- First-time setup -->
+<main id="setup" class="login" hidden>
+  <div class="logo big"><svg viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="11" fill="#2b4bff" stroke="#15121f" stroke-width="2"/><circle cx="20" cy="20" r="11" fill="#ffc433" stroke="#15121f" stroke-width="2"/><path d="M15 21.5q5 5 10 0" fill="none" stroke="#15121f" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+  <h1 id="setH">Welcome to Koban</h1>
+  <p class="lead" id="setL"></p>
+  <form id="nameForm" class="mail">
+    <input id="nameIn" autocomplete="given-name" placeholder="Your name" aria-label="Your name" maxlength="30" required>
+    <button class="btn blue" type="submit" id="nameGo">Start</button>
+  </form>
+  <p class="msg" id="setupMsg" role="status"></p>
+  <div id="setFile" hidden>
+    <div class="or"><span>or bring a plan and its history</span></div>
+    <label class="btn wide" for="setupFile">Pick a setup file</label>
+    <input id="setupFile" type="file" accept="application/json,.json" hidden>
+  </div>
+</main>
+
+<!-- App -->
+<div id="app" class="app" hidden>
+<header class="top">
+  <div class="hi"><div class="logo"><svg viewBox="0 0 40 40"><rect x="1" y="1" width="38" height="38" rx="11" fill="#2b4bff" stroke="#15121f" stroke-width="2"/><circle cx="20" cy="20" r="11" fill="#ffc433" stroke="#15121f" stroke-width="2"/><path d="M15 21.5q5 5 10 0" fill="none" stroke="#15121f" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+  <div><div class="w" id="hello">Hi!</div><div class="d" id="today">Today</div></div></div>
+  <button class="duo" id="meBtn" aria-label="Account"></button>
+</header>
+<div class="net" id="net" role="status" hidden></div>
+<div id="notes"></div>
+<div class="ws" id="wsBar" role="group" aria-label="Workspace" hidden></div>
+
+<section data-v="week">
+  <div class="step" id="wkStep"></div>
+  <div class="hero">
+    <div class="hl" id="wkLbl">Left this week</div>
+    <div class="gauge"><svg viewBox="0 0 180 100" aria-hidden="true"><path d="M20 90A70 70 0 0 1 160 90" pathLength="100" class="tr"/><path id="arc" d="M20 90A70 70 0 0 1 160 90" pathLength="100" class="fl"/></svg>
+      <div class="gnum"><div class="big num" id="left">₱0</div><div class="gs" id="perDay"></div></div></div>
+    <div class="hf"><span id="leftSub"></span></div>
+    <div class="days" id="days"></div>
+    <button type="button" class="stick" id="stick">7 days left</button>
+  </div>
+  <div class="acts"><button class="btn tom" data-add="exp">− Expense</button><button class="btn mint" data-add="inc">+ Income</button></div>
+  <div id="alerts"></div>
+  <h2>Envelopes <small id="envSum"></small></h2>
+  <div class="tiles" id="envs"></div>
+  <h2 id="wkHead">History <small id="wkCount"></small></h2>
+  <div id="wkTx"></div>
+  <div id="soonBox">
+  <h2>Coming up <small>next 7 days</small></h2>
+  <div class="card" id="soon"></div>
+  </div>
+</section>
+
+<section data-v="history" hidden>
+  <h2 class="first">History <small id="actSum"></small></h2>
+  <input class="search" id="q" type="search" placeholder="Search notes or categories" aria-label="Search">
+  <div class="chips" id="months"></div>
+  <div id="act"></div>
+  <div class="more" id="actMore"></div>
+</section>
+
+<section data-v="plan" hidden>
+  <div class="tabs" id="pvBar" role="group" aria-label="Plan"><button data-pv="env" aria-pressed="true">Envelopes</button><button data-pv="bills" aria-pressed="false">Bills<i id="pvN" hidden></i></button><button data-pv="plan" aria-pressed="false">Plan</button></div>
+
+  <div data-pp="env">
+    <div class="bhero" id="jHero"></div>
+    <div class="jars" id="jars"></div>
+    <div class="card tune" id="tune"><div id="tuneIn"></div></div>
+    <button class="btn wide" data-edit="env-new">+ New envelope</button>
+  </div>
+
+  <div data-pp="bills" hidden>
+    <div id="asks"></div>
+    <div class="step" id="bStep"></div>
+    <div id="bMove"><div class="bhero" id="bHero"></div>
+    <div class="cal" id="cal"></div>
+    <div class="ckey"><span><i style="background:var(--mint)"></i>Logged</span><span><i style="background:var(--mango)"></i>Needs you</span><span><i style="background:var(--sky)"></i>Coming</span><span><i style="background:var(--lime)"></i>Money in</span></div></div>
+    <div id="bDay"></div>
+    <div id="bDup"></div>
+    <h2>All repeats <button class="ed" id="repNew">Add</button></h2>
+    <div class="card" id="bAll"></div>
+  </div>
+
+  <div data-pp="plan" class="shOnly" hidden>
+  <h2 class="first">Monthly plan <button class="ed" data-edit="income">Edit</button></h2>
+  <div class="card pad">
+    <div class="inc"><span>Money in each month</span><b class="num" id="incAmt"></b></div>
+    <div class="split" id="split"></div>
+    <div class="legend" id="legend"></div>
+  </div>
+  </div>
+  <div data-pp="plan" hidden>
+  <h2>Categories</h2>
+  <div class="card" id="planCats"></div>
+  </div>
+  <div data-pp="plan" class="autoOld" hidden>
+  <h2>Auto-sent <button class="ed" data-edit="auto-new">Add</button></h2>
+  <div class="card" id="auto"></div>
+  </div>
+  <div data-pp="plan" class="shOnly" hidden>
+  <h2>Savings funds <button class="ed" data-edit="fund-new">Add</button></h2>
+  <div class="card" id="funds"></div>
+  <h2>House rules <button class="ed" data-edit="rules">Edit</button></h2>
+  <div class="card rules" id="rules"></div>
+  </div>
+</section>
+
+<section data-v="trends" hidden>
+  <div class="step" id="trStep"></div>
+  <h2 class="first" id="trHead">Trends</h2>
+  <div class="card">
+    <div class="cols" id="cols"></div>
+    <div class="leg2"><span><i class="sw" style="background:var(--mint)"></i>In</span><span><i class="sw" style="background:var(--ink)"></i>Out</span><span><i class="sw" style="background:var(--tom)"></i>Out more than in</span><span id="avg" class="full"></span></div>
+  </div>
+  <h2><span>Where <span id="monName">this month</span> went</span> <small id="decTot"></small></h2>
+  <div class="card list" id="where"></div>
+  <h2>Envelopes vs cap <small>last 8 weeks</small></h2>
+  <div class="card list" id="vs"></div>
+  <h2>Trip wallets</h2>
+  <div class="card" id="trips"></div>
+</section>
+
+<!-- One envelope, group, category or trip -->
+<section data-v="detail" hidden>
+  <div class="dh"><button type="button" class="ar" id="dBack" aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="dTitle"></h1><button class="ed" id="dEdit" data-edit="">Edit</button></div>
+  <div id="dMove"><div class="step" id="dStep"></div><div id="dBody"></div></div>
+</section>
+<div class="sync" id="sync"></div>
+</div>
+
+<nav id="nav" aria-label="Main" hidden><div>
+  <a href="#week" data-go="week"><svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 0 1 16 0"/><path d="M12 16l4-5"/></svg>Week</a>
+  <a href="#history" data-go="history"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h9"/></svg>History</a>
+  <button class="add" id="addBtn" aria-label="Add an entry"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <a href="#plan" data-go="plan"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M4 10h16M10 10v10"/></svg>Plan<i id="navN" hidden></i></a>
+  <a href="#trends" data-go="trends"><svg viewBox="0 0 24 24"><path d="M5 19V11M10 19V6M15 19v-5M20 19V9"/></svg>Trends</a>
+</div></nav>
+
+<!-- Add entry -->
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-label="Entry"><button type="button" class="behind" id="eOut">Back to Koban</button><div class="panel">
+  <div id="eOne">
+  <div class="grab"></div>
+  <div class="eh" id="eHead" hidden><h3>Edit entry</h3><span id="eBy"></span><button type="button" class="ed" id="eDel">Delete</button></div>
+  <div class="seg" role="group" aria-label="Kind"><button type="button" id="tExp" aria-pressed="true">Expense</button><button type="button" id="tInc" aria-pressed="false">Income</button></div>
+  <div class="erow"><button type="button" class="chip" id="selChip" hidden></button><div class="disp num" id="disp" aria-live="polite">₱0</div></div>
+  <div class="hint" id="hint" role="status"></div>
+  <div class="row2"><label class="pk"><span class="k">Date</span><b id="eDateL">Today</b><input type="date" id="eDate" aria-label="Date"></label>
+  <label class="pk"><span class="k">Wallet</span><select id="eAcct" aria-label="Wallet"></select></label></div>
+  <button type="button" class="pk rpb" id="eRep" aria-expanded="false"><span class="k">Repeats</span><b id="eRepL">Never</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+  <div class="rbox" id="eRepBox"></div>
+  <label class="fx" id="eOrigW" hidden><span id="eOrigL"></span><input id="eOrig" type="number" inputmode="decimal" step="0.01" min="0"></label>
+  <input class="memo" id="memo" placeholder="What was it? (optional)" aria-label="Note" maxlength="500" hidden>
+  <div class="keys" id="keys"></div>
+  <p class="wt" id="eWait"></p>
+  </div>
+  <div id="eTwo" hidden>
+  <div class="hd"><button type="button" class="amt num" id="eAmt"></button><div class="ctx" id="eCtx" aria-live="polite"></div><button type="button" class="rb" id="eFind" aria-label="Find a category"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 21l-4.3-4.3M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z"/></svg></button></div>
+  <p class="hint tithe" id="eTithe" hidden></p>
+  <div class="fr" id="eFindBox" hidden><input id="eFindIn" aria-label="Find a category" placeholder="Find a category" autocomplete="off"><button type="button" class="rb" id="eUnfind" aria-label="Close find"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <div class="qr" id="eQuick" role="group"></div>
+  <div class="grid" id="eGrid"></div>
+  <div class="sv" id="eSaved" role="status" hidden></div>
+  </div>
+  <div id="eAsk"><h3>Delete this entry?</h3><p id="askWhat"></p><p class="why" id="askWhy"></p><button type="button" class="btn blue wide" id="askNo">Keep it</button><button type="button" class="btn wide" id="askYes">Yes, delete it</button></div>
+</div></div>
+
+<!-- One repeat -->
+<div class="sheet" id="rep" role="dialog" aria-modal="true" aria-label="Repeat"><div class="panel">
+  <div class="grab"></div>
+  <h3 id="repT">Repeat</h3>
+  <form id="repF" autocomplete="off"></form>
+  <div id="repAsk"><h3 id="askT"></h3><p id="repWhat"></p><p class="why" id="repWhy"></p><button type="button" class="btn blue wide" id="repNo">Keep it</button><button type="button" class="btn wide" id="repYes">Yes</button></div>
+</div></div>
+
+<!-- Edit -->
+<div class="sheet" id="edit" role="dialog" aria-modal="true" aria-label="Edit"><div class="panel">
+  <div class="grab"></div>
+  <h3 id="edTitle">Edit</h3>
+  <form id="edForm"></form>
+</div></div>
+
+<!-- Account -->
+<div class="sheet" id="acct" role="dialog" aria-modal="true" aria-label="Account"><div class="panel">
+  <div class="grab"></div>
+  <h3>Signed in</h3>
+  <p class="who" id="whoLine"></p>
+  <p class="why" id="outWarn" hidden></p>
+  <button class="btn ink wide" id="outBtn">Sign out</button>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script src="/supabase-2.49.4.js"></script>
+<script src="/start.js"></script>
+<script src="/icons.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

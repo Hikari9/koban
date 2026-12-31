@@ -1,0 +1,8 @@
+package android.content;
+import android.net.Uri; import android.os.Bundle;
+public class Intent { public static final String ACTION_VIEW = "view", ACTION_MAIN = "main", ACTION_MY_PACKAGE_REPLACED = "replaced", EXTRA_INTENT = "intent"; public static final int FLAG_ACTIVITY_NEW_TASK = 1, FLAG_RECEIVER_FOREGROUND = 2;
+    public String act; public Uri data; public Class<?> to; public final Bundle x = new Bundle();
+    public Intent() {} public Intent(String a) { act = a; } public Intent(String a, Uri u) { act = a; data = u; } public Intent(Context c, Class<?> t) { to = t; } public Intent(String a, Uri u, Context c, Class<?> t) { act = a; data = u; to = t; }
+    public Intent setAction(String a) { act = a; return this; } @SuppressWarnings("unchecked") public <T extends Object> T getParcelableExtra(String k) { return (T) x.m.get(k); } public String getAction() { return act; } public Uri getData() { return data; } public Intent addFlags(int f) { return this; }
+    public Intent putExtra(String k, int v) { x.m.put(k, v); return this; } public Intent putExtra(String k, String v) { x.m.put(k, v); return this; } public Intent putExtra(String k, boolean v) { x.m.put(k, v); return this; } public void removeExtra(String k) { x.m.remove(k); } public Intent putExtras(Bundle b) { x.m.putAll(b.m); return this; }
+    public int getIntExtra(String k, int d) { return x.m.get(k) == null ? d : (Integer) x.m.get(k); } public String getStringExtra(String k) { return (String) x.m.get(k); } public boolean getBooleanExtra(String k, boolean d) { return x.m.get(k) == null ? d : (Boolean) x.m.get(k); } }

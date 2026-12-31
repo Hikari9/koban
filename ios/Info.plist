@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>en</string>
+	<key>CFBundleIdentifier</key><string>com.hikari9.koban</string>
+	<key>CFBundleName</key><string>Koban</string>
+	<key>CFBundleDisplayName</key><string>Koban</string>
+	<key>CFBundleExecutable</key><string>Koban</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleShortVersionString</key><string>%VERSION%</string>
+	<key>CFBundleVersion</key><string>%CODE%</string>
+	<key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
+	<key>MinimumOSVersion</key><string>15.0</string>
+	<key>LSRequiresIPhoneOS</key><true/>
+	<key>UIDeviceFamily</key><array><integer>1</integer></array>
+	<key>UIRequiredDeviceCapabilities</key><array><string>arm64</string></array>
+	<key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string></array>
+	<key>UIUserInterfaceStyle</key><string>Light</string>
+	<key>UILaunchScreen</key><dict/>
+	<key>UIAppFonts</key><array><string>body.ttf</string><string>bold.ttf</string><string>display.ttf</string></array>
+	<key>CFBundleIcons</key>
+	<dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>AppIcon60x60</string></array></dict></dict>
+	<key>WKAppBoundDomains</key><array><string>koban-nu.vercel.app</string></array>
+	<key>UIApplicationShortcutItems</key>
+	<array>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>exp</string>
+			<key>UIApplicationShortcutItemTitle</key><string>Expense</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>minus</string>
+		</dict>
+		<dict>
+			<key>UIApplicationShortcutItemType</key><string>inc</string>
+			<key>UIApplicationShortcutItemTitle</key><string>Income</string>
+			<key>UIApplicationShortcutItemIconSymbolName</key><string>plus</string>
+		</dict>
+	</array>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key><false/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key><string>Koban</string>
+					<key>UISceneDelegateClassName</key><string>KobanScene</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+</dict>
+</plist>

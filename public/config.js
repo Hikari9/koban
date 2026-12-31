@@ -1,0 +1,1 @@
+window.RM_CONFIG = { url: 'SUPABASE_URL', key: 'SUPABASE_PUBLISHABLE_KEY' };

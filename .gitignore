@@ -1,0 +1,9 @@
+node_modules/
+db/allowed.sql
+koban-private*.txt
+*.keystore
+*.jks
+.vercel/
+*.json.bak
+android/build/
+ios/build/
